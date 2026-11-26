@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 8a994b82f5e946dc14d6ae8d514da06563a585d3d4f9af9686ba28e45d922b9a # shrinks to (u, a, b, c) = (Paths("/"), Paths({"/", "/a/b"}), Paths({}), Paths({}))
+cc 17c9aaa3f728e1ad3963092d2e3078bd31c29063dc40906c94c658f32208091e # shrinks to (u, a, _b, _c) = (Addresses(0, 20), Addresses([(0, 0), (0, 0)]), Addresses([]), Addresses([]))
+cc 11bc023e9a0962f2ca28653dc6cc4a82912608c7cf35f6385caf9f447e2a932b # shrinks to (u, a, b, _c) = (Addresses(0, 20), Addresses([(0, 4), (0, 0)]), Addresses([(0, 4)]), Addresses([]))

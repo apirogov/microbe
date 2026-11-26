@@ -1,0 +1,8 @@
+[package]
+name = "microbe-fixture-plugged"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[dependencies]
+wit-bindgen = "0.51"

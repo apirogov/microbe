@@ -1,0 +1,8 @@
+[package]
+name = "microbe-fixture-orphan"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[dependencies]
+microbe = { path = "../../crates/microbe" }

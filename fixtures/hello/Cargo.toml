@@ -1,0 +1,5 @@
+[package]
+name = "microbe-fixture-hello"
+edition = "2024"
+version = "0.0.0"
+publish = false

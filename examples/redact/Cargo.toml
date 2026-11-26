@@ -1,0 +1,20 @@
+[package]
+name = "redact"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+# Its own workspace: an example builds for wasm32-wasip2 and must never be pulled into a
+# host-target build, the same reason `fixtures/` is excluded.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+microbe = { path = "../../crates/microbe" }
+regex = "1"
+
+[profile.release]
+opt-level = "s"
+strip = true

@@ -1,0 +1,22 @@
+package microbe-fixture:wordcount@0.1.0;
+
+/// A deliberately non-trivial signature: a record result behind a `result`, so the host's value
+/// marshalling has to handle nesting rather than one scalar.
+interface counter {
+  record stats {
+    words: u32,
+    chars: u32,
+    lines: u32,
+  }
+
+  variant failure {
+    empty-input,
+    too-long(u32),
+  }
+
+  count: func(text: string) -> result<stats, failure>;
+}
+
+world wordcount {
+  export counter;
+}

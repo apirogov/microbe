@@ -1,0 +1,193 @@
+package microbe:abi@0.1.0;
+
+/// Always granted, and the one capability that needs no grant: it tells a microbe what it holds.
+///
+/// A microbe that cannot ask has only one way to find out -- try, and read the failure -- which
+/// means a well-written one cannot degrade on purpose. The host answers from the same policy
+/// every other check goes through, so what this returns and what a call is refused for can never
+/// disagree.
+///
+/// It confers nothing. Knowing you were not given a clock is not a clock.
+interface introspect {
+  /// The capabilities this run holds, by the names a grant uses -- `stdio`, `args`, `env`,
+  /// `fs`, `files`, `wall-clock`, `monotonic-clock`, `random`, `spawn`. Sorted, so two runs with
+  /// the same authority answer identically.
+  ///
+  /// A name here means the capability was granted, not that every use of it will succeed: `fs`
+  /// says some directory is reachable, and which ones is found by reaching for them.
+  granted: func() -> list<string>;
+
+  /// The sha256 of the running image, as lowercase hex with no prefix. The same identity the
+  /// host and a run record use, so a guest can name itself the way everything else names it.
+  image-digest: func() -> string;
+
+  /// One limit this run is held to. `bound` absent means unbounded.
+  record allowance {
+    /// `memory` in bytes, `fuel` in instructions, `elapsed` in MILLISECONDS REMAINING.
+    quantity: string,
+    bound: option<u64>,
+  }
+
+  /// What this run is held to, sorted by quantity.
+  ///
+  /// This is how a microbe that knows its own floor stops on its first instruction instead of
+  /// dying halfway: a manifest cannot ask for a quantity, so the claim lives with the party that
+  /// can check it.
+  ///
+  /// **Durations, never instants.** `elapsed` is how long the run may take, not when it must be
+  /// finished by, so nothing here reveals the date however often it is read.
+  ///
+  /// These are **bounds and not balances**, which is also why they tell no time: a bound is a
+  /// constant and two reads of it agree. The model asks for balances too (section 2, D24), and a
+  /// balance on `elapsed` *would* be a monotonic clock reachable without the capability, since
+  /// polling a remaining budget measures intervals. That is accepted rather than closed, for when
+  /// it is built -- a run can already infer elapsed time from its own fuel consumption, so the
+  /// channel does not shut without shutting this surface, and the wall clock stays shut either
+  /// way. A balance waits for the caller that wants it: deciding how much to invest in a
+  /// delegated call, which needs a run tree.
+  allowances: func() -> list<allowance>;
+}
+
+/// The blessed unixoid signature: a microbe that is a filter rather than a program.
+///
+/// The streams arrive as **handles passed in**, which is the whole of the difference from
+/// `wasi:cli/run`. A program looks its streams up and gets whatever the instance was built with;
+/// a filter is handed them per call, so the host can pass a file, a pipe, an in-memory buffer or
+/// another microbe's output with nothing bound into the instance beforehand.
+///
+/// Nothing is materialised either: a filter pulls and pushes incrementally, so it runs on input
+/// larger than it could ever allocate, which a `list<u8>` parameter could not do.
+///
+/// A filter that wants arguments or an environment is a program, and `wasi:cli/run` is what
+/// programs are for.
+interface tool {
+  use wasi:io/streams@0.2.12.{input-stream, output-stream};
+
+  /// Read `stdin` to its end, writing to `stdout`; diagnostics go to `stderr`.
+  ///
+  /// `ok` is a zero exit status. An `err` carries the status the caller should see, and
+  /// `err(0)` is a failure that named no code rather than a success -- the way to say zero is
+  /// `ok`.
+  run: func(
+    stdin: input-stream,
+    stdout: output-stream,
+    stderr: output-stream,
+  ) -> result<_, u8>;
+}
+
+/// For generating the host side of `introspect` and nothing else, so the host has a single thing
+/// to bind against. Also what a guest reaching for `introspect` without the SDK generates from.
+world introspection {
+  import introspect;
+}
+
+/// For generating the host side of `tool` and nothing else: what the host *calls* rather than
+/// what it answers. Separate from `introspection` because the two are bound at different moments
+/// -- an import is wired into the linker, an export is reached on an instance.
+world tool-host {
+  export tool;
+}
+
+/// What the guest SDK generates from, and the only world a microbe author needs to know about.
+///
+/// It holds both halves on purpose: `introspect` is an import every microbe may use, and `tool`
+/// is an export only a filter supplies. The SDK's export macro is what supplies it, so a program
+/// that links the SDK and never calls that macro exports nothing -- the unused half costs it an
+/// import that `wit-component` drops.
+/// Spawning another microbe, and handing it part of what this run holds.
+///
+/// **The one capability an incubator cannot answer any other way.** Every other capability is
+/// answered by code that could be swapped for other code; these four operations dispatch to the
+/// model's own transitions -- `open` to admission, `start` and `join` to the transitions of those
+/// names, `close` to termination -- so the host answers them itself or the accounting is not the
+/// accounting.
+///
+/// **Four operations and no fifth.** `start` then `join` is the synchronous form, sugar a caller
+/// writes rather than an operation here; `close` is dropping the handle, which is what a WIT
+/// resource already means.
+interface spawn {
+  /// Why a spawn was refused, in the model's own refusal vocabulary.
+  ///
+  /// A refusal names what it was about, so a parent can decide rather than retry blindly: a
+  /// `denied` means asking again changes nothing, and an `exhausted` means this run has spent
+  /// what it had.
+  variant refusal {
+    /// The grant asked for authority this run does not hold. The name of what was refused.
+    ///
+    /// A capability the spore's own manifest never declared is NOT this: the parent is not
+    /// asking past what it holds, it is handing over something the declaration cannot be
+    /// satisfied by, which is `precondition-failed` below.
+    denied(string),
+    /// A quantity could not cover it -- `spawn.runs-spawned`, `spawn.live-runs`, `memory`,
+    /// `fuel`. The name of the quantity.
+    exhausted(string),
+    /// No spore of that name was offered to this run. Naming one is not acquiring it.
+    unknown-spore(string),
+    /// It never started: what the launch handed over does not satisfy the spore's own
+    /// declaration. A name its manifest does not declare, or a required one nobody supplied.
+    ///
+    /// Apart from `failed`, because the two call for opposite things. This one decomposes: the
+    /// parent knows what was wrong and could hand on the missing variable and try again. It is
+    /// the arguments being wrong on their own terms, which is section 5's `precondition-failed`.
+    precondition-failed(string),
+    /// It ran and did not finish: a trap, a ceiling, a deadline.
+    failed(string),
+  }
+
+  /// What a finished child produced.
+  record completion {
+    /// Its exit status. Zero is success, as it is for a process.
+    status: u8,
+    /// What it wrote to its standard output, which the parent captured by spawning it.
+    stdout: list<u8>,
+  }
+
+  /// A live child run.
+  ///
+  /// **Only the run that opened it can name it** (G10), and here that is structural rather than
+  /// checked: a resource handle lives in its own run's table, so there is no handle for another
+  /// run to forge or be passed.
+  ///
+  /// Dropping it is `close`: the child ends wherever it had got to, and its slot in `live-runs`
+  /// comes back. A parent that never joins still pays for the run it started.
+  resource child {
+    /// Hand it arguments and return at once, so the parent is not blocked on its own child.
+    ///
+    /// **The child is running from here.** Returning is not deferring: start two and both make
+    /// progress, start one and never join it and it has still run. A parent blocked in `join`
+    /// is making no calls and could close nothing, which would leave a child that will not stop
+    /// reachable by nobody but the incubator on a deadline.
+    start: func(arguments: list<string>) -> result<_, refusal>;
+
+    /// Wait for a started child and take its result. Starting is not required first: joining an
+    /// unstarted child starts it with no arguments, which is the one-shot form fused.
+    join: func() -> result<completion, refusal>;
+  }
+
+  /// Spawn a run of a spore this launch offers, holding at most what this run holds.
+  ///
+  /// `grant` says what to hand on, each entry spelled `CAP[=ARG]` and repeatable -- the same
+  /// spelling an operator grants a run in, read by the same code. A bare `CAP` hands on the
+  /// whole of what this run holds of it; `fs=/data/in:ro` hands on that much of it.
+  ///
+  /// **Authority only narrows**: a name this run does not hold is `denied`, and so is an `ARG`
+  /// asking wider than this run's own restriction -- a parent granted `/data` read-only cannot
+  /// hand on `/data:rw`, or `/elsewhere` at any mode, or a third environment variable. The
+  /// refusal names the capability it overreached on, and asking for more than one holds is
+  /// refused rather than quietly met with less.
+  ///
+  /// This is where `runs-spawned` is charged and `live-runs` is held, so a parent out of either
+  /// is refused here rather than part-way into a child.
+  open: func(spore: string, grant: list<string>) -> result<child, refusal>;
+}
+
+world guest {
+  import introspect;
+  import spawn;
+  export tool;
+}
+
+/// For generating the host side of `spawn` alone, which is what the host answers.
+world spawning {
+  import spawn;
+}

@@ -1,0 +1,11 @@
+[package]
+name = "microbe-fixture-wordcount"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "0.51"

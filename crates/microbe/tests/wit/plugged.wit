@@ -1,0 +1,13 @@
+package acme:greet@0.1.0;
+
+/// An interface no part of microbe knows about. A capability an embedder installs answers it,
+/// which is the whole point of this fixture: a plugin that *provides* rather than gates.
+interface greeter {
+  greet: func(name: string) -> string;
+}
+
+/// Imports only. `fn main()` on the wasip2 target provides `wasi:cli/run` itself, so this world
+/// says nothing about WASI and needs no `deps` beside it.
+world plugged {
+  import greeter;
+}

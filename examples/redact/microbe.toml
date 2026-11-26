@@ -1,0 +1,28 @@
+[microbe]
+name    = "redact"
+version = "0.1.0"
+
+# What this microbe asks the operator for. The maximum, not the grant: an operator may hand over
+# less -- unless a capability is marked required -- and never more, and `microbe build` checks
+# this against the binary's real import list so the two cannot drift.
+#
+# `stdio` and `args` are required: without `stdio` there is no input to redact, and without
+# `args` there is no pattern. A launch withholding either is refused instead of starting a
+# redactor that cannot redact.
+#
+# `env` is optional: it only carries `MASK`, which has a default.
+#
+# `random` is optional, and it is here because the build demanded it: `regex` seeds its hash
+# maps from `wasi:random/insecure-seed`. Withheld, the seed is fixed, and nothing here depends
+# on it being random.
+[requests.capabilities]
+stdio  = { required = true }
+args   = { required = true }
+env    = {}
+random = {}
+
+# Every variable this microbe may read. Nothing outside this set can ever reach it -- and an
+# operator passing an undeclared name is an error rather than a silent grant, or the operator
+# would be the declarer and this file would stop meaning anything.
+[requests.env]
+MASK = { default = "[REDACTED]" }

@@ -1,0 +1,11 @@
+package microbe-fixture:stateful@0.1.0;
+
+/// Deliberately tries to remember things across calls.
+interface counter {
+  /// Returns how many times this instance has been called.
+  bump: func() -> u32;
+}
+
+world stateful {
+  export counter;
+}

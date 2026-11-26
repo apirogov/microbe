@@ -1,0 +1,10 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 5088caa2f4aa7993e2db5aeee90c5c2a6040e326a5185b43307eacb842a71b41 # shrinks to acts = [Uninstall]
+cc 24b9fa45829068e582cace35c96f7c5555b93573ca6999067bf4edd3c6bfade8 # shrinks to acts = [SpendOnMeter { from: 0, amount: 0 }, Terminate { run: 0 }]
+cc 61080a1ccffdc9dbc615ad862f3fbd6f41d478665d992a35f687d89fdbc21c1f # shrinks to acts = [Spawn { from: 0, tokens: None, fuel: None, mem: None, runs: None, live: None, secs: None, mount: None, needs_fs: false }, Start { from: 0, target: 5 }, CallRun { from: 6, target: 1 }]
+cc 4a5e2dd30cb1336a481cb3426db8bf46a237d6f3c5f933c973d08d948bfc7417 # shrinks to acts = [Spawn { from: 0, tokens: None, fuel: None, mem: None, runs: None, live: None, secs: None, mount: None, needs_fs: false }, Start { from: 0, target: 1 }, CallRun { from: 2, target: 5 }]

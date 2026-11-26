@@ -1,0 +1,67 @@
+[package]
+name = "microbe"
+description = "Sandboxed WebAssembly programs that declare what they need: write them, build them, run them, embed the runtime"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["wasm", "sandbox", "capability", "wasi", "component-model"]
+categories = ["wasm", "command-line-utilities"]
+# Ship only what a downloader can build and use: the tests and examples need the fixture
+# workspace, which is not in the package.
+exclude = ["tests/", "examples/"]
+
+[features]
+# The `microbe` command-line front end. Off by default so an embedder does not compile clap and
+# friends; `cargo install microbe --features cli` builds the binary.
+cli = ["dep:bytesize", "dep:clap", "dep:humantime"]
+
+[[bin]]
+name = "microbe"
+path = "src/main.rs"
+required-features = ["cli"]
+
+# The guest SDK (`microbe::main`, `microbe::guest`): on every target, so an editor analysing a
+# microbe for the host still resolves it. Generated bindings stub their wasm imports off wasm.
+[dependencies]
+microbe-macros = { workspace = true }
+wit-bindgen = "0.61"
+wasip2 = "2"
+
+# The runtime: never on wasm, so a microbe does not compile wasmtime.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+wasm-encoder = { workspace = true }
+wasmparser = { workspace = true }
+microbe-core = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+wasmtime = { workspace = true }
+wasmtime-wasi = { workspace = true }
+tempfile = { workspace = true }
+rand = { version = "0.10", default-features = false, features = ["std_rng"] }
+# Awaiting a Vec of futures at once, for a pipeline. wasmtime already depends on it, and
+# hand-rolling a join would be reimplementing the one thing a pipeline has to get right.
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+bytesize = { workspace = true, optional = true }
+clap = { workspace = true, optional = true }
+humantime = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The crate itself with the CLI on, so a plain `cargo test` builds the binary the CLI tests drive
+# instead of skipping them.
+microbe = { path = ".", features = ["cli"] }
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+microbe-fixtures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+wasm-encoder = { workspace = true }
+wasmparser = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }

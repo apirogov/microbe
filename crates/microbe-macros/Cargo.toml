@@ -1,0 +1,19 @@
+[package]
+name = "microbe-macros"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "The #[microbe::main] attribute; use it through the microbe crate"
+
+# A proc macro runs inside the compiler, so it builds for the HOST even when the microbe using
+# it builds for wasm32-wasip2 -- and Rust requires it to be a crate of its own.
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"

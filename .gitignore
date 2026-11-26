@@ -1,0 +1,10 @@
+target/
+fixtures/target/
+# An example builds in place, and what it builds is not the example.
+examples/*/target/
+examples/*/*.wasm
+.claude/
+__pycache__/
+# The model's working files: on disk where the authoring tooling expects them, never published.
+docs/model/backlog.md
+docs/model/resume.md

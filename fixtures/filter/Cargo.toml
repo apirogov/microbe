@@ -1,0 +1,11 @@
+[package]
+name = "microbe-fixture-filter"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+microbe = { path = "../../crates/microbe" }

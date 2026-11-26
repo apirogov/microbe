@@ -1,0 +1,11 @@
+[package]
+name = "microbe-fixture-stateful"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "0.61"

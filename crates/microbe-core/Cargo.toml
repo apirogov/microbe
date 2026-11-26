@@ -1,0 +1,19 @@
+[package]
+name = "microbe-core"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme = "README.md"
+description = "The algebra of authority behind microbe: shapes, grants, refusals and the state machine they drive"
+# Ship only the library: the property tests serve this repository, not a downloader.
+exclude = ["tests/"]
+
+# Depends on nothing, and must not gain a dependency on wasmtime or on microbe. That is what
+# keeps the theorems checkable at the speed of a data structure: a property test here stands up no
+# runtime, so the state machine is driven by generated sequences rather than by a few examples.
+[dependencies]
+
+[dev-dependencies]
+proptest = "1"
